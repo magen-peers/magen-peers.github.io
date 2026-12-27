@@ -1,0 +1,38 @@
+name: Publish
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Build both sites from their source repositories
+        run: |
+          git clone -q https://github.com/cognizant-ai-labs/agentic-web.git kit
+          git -C kit checkout -q 3655714f0182f834c561b78ba012a9c604b569c1
+          git clone -q https://github.com/MagenMCP/slab-or-not.git slab
+          git clone -q https://github.com/MagenMCP/MAGEN-Passport.git pass
+          H=https://magen-peers.github.io
+          M=https://magenmcp.github.io
+          mkdir _site
+          node slab/set-urls.mjs $M/slab-or-not/ $H/slab-fees/ "$PWD/kit"
+          cp -R slab/slab-fees _site/
+          if [ -d pass/receiving-desk ]; then
+            node pass/set-urls.mjs $M/MAGEN-Passport/ $H/receiving-desk/ "$PWD/kit"
+            cp -R pass/receiving-desk _site/
+          fi
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v5
